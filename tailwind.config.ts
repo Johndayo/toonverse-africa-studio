@@ -18,7 +18,10 @@ export default {
 			}
 		},
 		extend: {
+			fontFamily: { display: ['Syne','sans-serif'], sans: ['Plus Jakarta Sans','sans-serif'] },
 			colors: {
+				sun: 'hsl(var(--sun))',
+				teal: 'hsl(var(--teal))',
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
 				ring: 'hsl(var(--ring))',
