@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Brush, Eraser, PaintBucket, Pipette, Play, Pause, Plus, Copy, Trash2, Eye, EyeOff,
-  ChevronUp, ChevronDown, Layers as LayersIcon, Shapes, Download, Ghost, Undo2, ArrowLeft, Save,
+  ChevronUp, ChevronDown, Layers as LayersIcon, Shapes, Download, Ghost, Undo2, ArrowLeft, Save, WandSparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
@@ -11,13 +11,16 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { floodFill, hexToRgba } from "@/lib/floodFill";
+import { StoryboardPanel } from "@/components/StoryboardPanel";
+import { supabase } from "@/integrations/supabase/client";
+import type { Storyboard, StoryboardFrame } from "@/lib/storyboard";
 
 const W = 960, H = 540;
 const STORE = "toonbox-studio-v1";
 const PALETTE = ["#1f140f", "#ffffff", "#e0522a", "#f6b42c", "#1f7a6d", "#2f6fd6", "#8a3fa0", "#e88aa6", "#7a4a2a", "#c9a27a", "#5cb85c", "#9aa0a6"];
 type Tool = "brush" | "eraser" | "bucket" | "picker";
 type Layer = { id: string; name: string; visible: boolean };
-type Frame = { id: string; cels: Record<string, HTMLCanvasElement> };
+type Frame = { id: string; cels: Record<string, HTMLCanvasElement>; plan?: StoryboardFrame };
 
 const uid = () => Math.random().toString(36).slice(2, 9);
 const newCel = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; return c; };
@@ -27,7 +30,7 @@ const DEFAULT_LAYERS: Layer[] = [
   { id: "char", name: "Character", visible: true },
   { id: "fg", name: "Foreground", visible: true },
 ];
-const makeFrame = (layers: Layer[]): Frame => ({ id: uid(), cels: Object.fromEntries(layers.map(l => [l.id, newCel()])) });
+const makeFrame = (layers: Layer[], plan?: StoryboardFrame): Frame => ({ id: uid(), cels: Object.fromEntries(layers.map(l => [l.id, newCel()])), plan });
 const cloneCel = (c: HTMLCanvasElement) => { const n = newCel(); ctx2d(n).drawImage(c, 0, 0); return n; };
 
 // Asset library: built-in shapes & backgrounds drawn procedurally
@@ -57,10 +60,15 @@ export default function Studio() {
   const [onionPrev, setOnionPrev] = useState(1);
   const [onionNext, setOnionNext] = useState(0);
   const [onionOpacity, setOnionOpacity] = useState(30);
-  const [panel, setPanel] = useState<null | "layers" | "assets" | "onion" | "export">(null);
+  const [panel, setPanel] = useState<null | "layers" | "assets" | "onion" | "export" | "storyboard">(null);
   const [tick, setTick] = useState(0);
   const [userAssets, setUserAssets] = useState<string[]>([]);
   const [exporting, setExporting] = useState(false);
+  const [storyIdea, setStoryIdea] = useState("");
+  const [storyFrameCount, setStoryFrameCount] = useState(6);
+  const [storyboard, setStoryboard] = useState<Storyboard | null>(null);
+  const [generatingStoryboard, setGeneratingStoryboard] = useState(false);
+  const drawingSessionTracked = useRef(false);
   const undoRef = useRef<{ frame: number; layer: string; data: ImageData }[]>([]);
   const drawing = useRef<{ x: number; y: number } | null>(null);
   const bump = () => setTick(t => t + 1);
@@ -100,25 +108,37 @@ export default function Studio() {
       const raw = localStorage.getItem(STORE); if (!raw) return;
       const s = JSON.parse(raw);
       setLayers(s.layers); setFps(s.fps ?? 12); setUserAssets(s.userAssets ?? []);
+      setStoryIdea(s.storyIdea ?? ""); setStoryboard(s.storyboard ?? null);
       const fs: Frame[] = s.frames.map((fr: Record<string, string>) => {
         const cels: Record<string, HTMLCanvasElement> = {};
         for (const l of s.layers as Layer[]) {
           const c = newCel(); cels[l.id] = c;
           if (fr[l.id]) { const im = new Image(); im.onload = () => { ctx2d(c).drawImage(im, 0, 0); bump(); }; im.src = fr[l.id]; }
         }
-        return { id: uid(), cels };
+        return { id: uid(), cels, plan: fr.__plan ? JSON.parse(fr.__plan) as StoryboardFrame : undefined };
       });
       framesRef.current = fs.length ? fs : [makeFrame(s.layers)]; setFrameCount(framesRef.current.length);
     } catch { /* ignore corrupt save */ }
   }, []);
   const save = useCallback((silent = false) => {
     try {
-      const data = { layers, fps, userAssets, frames: framesRef.current.map(f => Object.fromEntries(layers.map(l => [l.id, f.cels[l.id].toDataURL()]))) };
+      const data = {
+        layers, fps, userAssets, storyIdea, storyboard,
+        frames: framesRef.current.map(f => ({
+          ...Object.fromEntries(layers.map(l => [l.id, f.cels[l.id].toDataURL()])),
+          __plan: f.plan ? JSON.stringify(f.plan) : "",
+        })),
+      };
       localStorage.setItem(STORE, JSON.stringify(data));
+      window.__lovableEvents?.track?.("project.project_saved", {
+        save_type: silent ? "automatic" : "manual",
+        frame_count: framesRef.current.length,
+        layer_count: layers.length,
+      });
       if (!silent) toast.success("Saved on this device");
     } catch { toast.error("Storage full — export your animation to keep it"); }
-  }, [layers, fps, userAssets]);
-  useEffect(() => { const id = setTimeout(() => save(true), 1500); return () => clearTimeout(id); }, [tick, layers, fps, userAssets, frameCount, save]);
+  }, [layers, fps, userAssets, storyIdea, storyboard]);
+  useEffect(() => { const id = setTimeout(() => save(true), 1500); return () => clearTimeout(id); }, [tick, layers, fps, userAssets, storyIdea, storyboard, frameCount, save]);
 
   const pos = (e: React.PointerEvent) => {
     const r = view.current!.getBoundingClientRect();
@@ -143,6 +163,13 @@ export default function Studio() {
       setColor("#" + [px[0], px[1], px[2]].map(v => v.toString(16).padStart(2, "0")).join("")); setTool("brush"); return;
     }
     if (activeHidden) { toast("This layer is hidden — show it to draw"); return; }
+    if (!drawingSessionTracked.current) {
+      drawingSessionTracked.current = true;
+      window.__lovableEvents?.track?.("project.drawing_session_started", {
+        first_tool: tool,
+        frame_count: framesRef.current.length,
+      });
+    }
     pushUndo();
     const cel = frames[cur].cels[activeLayer];
     if (tool === "bucket") {
@@ -168,10 +195,52 @@ export default function Studio() {
   const addFrame = (dup: boolean) => {
     const f = dup ? { id: uid(), cels: Object.fromEntries(layers.map(l => [l.id, cloneCel(frames[cur].cels[l.id])])) } : makeFrame(layers);
     frames.splice(cur + 1, 0, f); setFrameCount(frames.length); setCur(cur + 1);
+    window.__lovableEvents?.track?.("project.frame_created", {
+      source: dup ? "duplicate" : "blank",
+      frame_count: frames.length,
+    });
   };
   const delFrame = () => {
     if (frames.length === 1) { layers.forEach(l => ctx2d(frames[0].cels[l.id]).clearRect(0, 0, W, H)); bump(); return; }
     frames.splice(cur, 1); undoRef.current = []; setFrameCount(frames.length); setCur(Math.max(0, cur - 1));
+  };
+
+  const generateStoryboard = async () => {
+    const idea = storyIdea.trim();
+    if (idea.length < 20) { toast("Add a little more detail to your story idea"); return; }
+    setGeneratingStoryboard(true);
+    try {
+      const { data, error } = await supabase.functions.invoke<Storyboard>("generate-storyboard", {
+        body: { idea, frameCount: storyFrameCount },
+      });
+      if (error) throw error;
+      if (!data?.title || !Array.isArray(data.frames) || data.frames.length !== storyFrameCount) {
+        throw new Error("Incomplete storyboard response");
+      }
+      setStoryboard(data);
+      toast.success(`Your ${data.frames.length}-frame storyboard is ready`);
+    } catch (error) {
+      console.error("Storyboard generation failed", error instanceof Error ? error.message : "unknown");
+      toast.error("Couldn't generate the storyboard. Your idea is saved — please try again.");
+    } finally {
+      setGeneratingStoryboard(false);
+    }
+  };
+
+  const addStoryboardFrames = () => {
+    if (!storyboard) return;
+    const previousCount = frames.length;
+    const firstNewFrame = cur + 1;
+    const plannedFrames = storyboard.frames.map(plan => makeFrame(layers, plan));
+    frames.splice(firstNewFrame, 0, ...plannedFrames);
+    storyboard.frames.forEach((_, index) => {
+      window.__lovableEvents?.track?.("project.frame_created", {
+        source: "storyboard",
+        frame_count: previousCount + index + 1,
+      });
+    });
+    setFrameCount(frames.length); setCur(firstNewFrame); setPlaying(false); setPanel(null);
+    toast.success(`${plannedFrames.length} storyboard frames added to your timeline`);
   };
 
   // Layers
@@ -233,6 +302,12 @@ export default function Studio() {
     const blob = new Blob(chunks, { type: mime.split(";")[0] });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
     a.download = `toonbox-${height}p.${mime.includes("mp4") ? "mp4" : "webm"}`; a.click();
+    window.__lovableEvents?.track?.("project.video_exported", {
+      resolution: `${height}p`,
+      format: mime.includes("mp4") ? "mp4" : "webm",
+      fps,
+      frame_count: frames.length,
+    });
     setExporting(false); setPanel(null); toast.success(`Exported ${height}p video`);
   };
 
@@ -303,12 +378,21 @@ export default function Studio() {
           <div className="flex gap-1.5 overflow-x-auto pb-1">
             {Array.from({ length: frameCount }).map((_, i) => (
               <button key={frames[i]?.id ?? i} onClick={() => { setPlaying(false); setCur(i); }}
-                className={cn("flex h-12 min-w-[52px] items-center justify-center rounded-lg border-2 text-sm font-bold",
+                aria-label={frames[i]?.plan ? `Frame ${i + 1}: ${frames[i].plan.title}` : `Frame ${i + 1}`}
+                className={cn("relative flex h-12 min-w-[52px] items-center justify-center rounded-lg border-2 text-sm font-bold",
                   i === cur ? "border-primary bg-primary/10 text-primary" : "border-border bg-background text-muted-foreground")}>
                 {i + 1}
+                {frames[i]?.plan && <span className="absolute bottom-1 h-1.5 w-6 rounded-full bg-accent" aria-hidden="true" />}
               </button>
             ))}
           </div>
+          {frames[cur]?.plan && (
+            <div className="mt-2 rounded-xl bg-secondary p-3 text-sm">
+              <p className="font-bold">{frames[cur].plan.title} <span className="font-normal text-muted-foreground">· {frames[cur].plan.shot} · {frames[cur].plan.duration_seconds}s</span></p>
+              <p className="mt-1">{frames[cur].plan.action}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Draw: {frames[cur].plan.visual_prompt}</p>
+            </div>
+          )}
         </section>
       </main>
 
@@ -319,7 +403,7 @@ export default function Studio() {
         <ToolBtn t="bucket" icon={PaintBucket} label="Fill" />
         <ToolBtn t="picker" icon={Pipette} label="Pick" />
         <span className="mx-1 h-8 w-px bg-border" />
-        {([["layers", LayersIcon, "Layers"], ["onion", Ghost, "Onion"], ["assets", Shapes, "Library"]] as const).map(([k, I, label]) => (
+        {([["layers", LayersIcon, "Layers"], ["onion", Ghost, "Onion"], ["storyboard", WandSparkles, "Storyboard"], ["assets", Shapes, "Library"]] as const).map(([k, I, label]) => (
           <button key={k} onClick={() => setPanel(k)} className={cn("flex flex-col items-center gap-0.5 rounded-xl px-3 py-2 text-[11px] font-semibold hover:bg-secondary",
             k === "onion" && onion && "text-accent")}>
             <I className="h-5 w-5" />{label}
@@ -374,6 +458,21 @@ export default function Studio() {
               <div className="grid grid-cols-3 gap-2">{userAssets.map((s, i) => (
                 <button key={i} onClick={() => stampUser(s)} className="aspect-video overflow-hidden rounded-lg border-2 bg-card hover:border-primary"><img src={s} alt="Saved drawing" className="h-full w-full object-contain" /></button>
               ))}</div>}
+          </>)}
+
+          {panel === "storyboard" && (<>
+            <SheetHeader><SheetTitle className="font-display">AI Storyboard</SheetTitle></SheetHeader>
+            <p className="mb-4 text-sm text-muted-foreground">Turn a story idea into a shot-by-shot plan, then add it straight to your timeline.</p>
+            <StoryboardPanel
+              idea={storyIdea}
+              onIdeaChange={setStoryIdea}
+              frameCount={storyFrameCount}
+              onFrameCountChange={setStoryFrameCount}
+              generating={generatingStoryboard}
+              storyboard={storyboard}
+              onGenerate={generateStoryboard}
+              onAddFrames={addStoryboardFrames}
+            />
           </>)}
 
           {panel === "export" && (<>

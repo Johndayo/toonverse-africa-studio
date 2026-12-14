@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "events": {
+    "project.drawing_session_started": {
+      "event_schema_version": 1,
+      "description": "A creator began drawing, erasing or filling on a Studio canvas during a session.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "first_tool": {
+            "enum": [
+              "brush",
+              "eraser",
+              "bucket"
+            ],
+            "type": "string"
+          },
+          "frame_count": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "first_tool",
+          "frame_count"
+        ],
+        "type": "object"
+      }
+    },
+    "project.frame_created": {
+      "event_schema_version": 1,
+      "description": "A creator added a blank, duplicated or AI-storyboard frame to the Studio timeline.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "frame_count": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "blank",
+              "duplicate",
+              "storyboard"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "frame_count"
+        ],
+        "type": "object"
+      }
+    },
+    "project.project_saved": {
+      "event_schema_version": 1,
+      "description": "A Studio project was successfully saved on the creator's device.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "frame_count": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "layer_count": {
+            "maximum": 5,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "save_type": {
+            "enum": [
+              "automatic",
+              "manual"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "save_type",
+          "frame_count",
+          "layer_count"
+        ],
+        "type": "object"
+      }
+    },
+    "project.video_exported": {
+      "event_schema_version": 1,
+      "description": "A Studio animation video was successfully exported to the creator's device.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "format": {
+            "enum": [
+              "mp4",
+              "webm"
+            ],
+            "type": "string"
+          },
+          "fps": {
+            "enum": [
+              12,
+              24
+            ],
+            "type": "integer"
+          },
+          "frame_count": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "resolution": {
+            "enum": [
+              "480p",
+              "720p"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "resolution",
+          "format",
+          "fps",
+          "frame_count"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}
