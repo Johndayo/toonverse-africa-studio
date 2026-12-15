@@ -11,6 +11,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { floodFill, hexToRgba } from "@/lib/floodFill";
+import { canAddStudioLayer, MAX_STUDIO_LAYERS } from "@/lib/studioLayers";
 import { StoryboardPanel } from "@/components/StoryboardPanel";
 import { supabase } from "@/integrations/supabase/client";
 import type { Storyboard, StoryboardFrame } from "@/lib/storyboard";
@@ -249,7 +250,7 @@ export default function Studio() {
     const n = [...ls]; [n[i], n[j]] = [n[j], n[i]]; return n;
   });
   const addLayer = () => {
-    if (layers.length >= 5) { toast("Up to 5 layers on the free tier"); return; }
+    if (!canAddStudioLayer(layers.length)) { toast(`Up to ${MAX_STUDIO_LAYERS} layers per animation`); return; }
     const l = { id: uid(), name: `Layer ${layers.length + 1}`, visible: true };
     frames.forEach(f => (f.cels[l.id] = newCel())); setLayers([...layers, l]); setActiveLayer(l.id);
   };
@@ -430,7 +431,7 @@ export default function Studio() {
                 </li>
               ))}
             </ul>
-            <Button className="mt-3 w-full" variant="outline" onClick={addLayer} disabled={layers.length >= 5}><Plus className="mr-1 h-4 w-4" />Add layer ({layers.length}/5)</Button>
+            <Button className="mt-3 w-full" variant="outline" onClick={addLayer} disabled={!canAddStudioLayer(layers.length)}><Plus className="mr-1 h-4 w-4" />Add layer ({layers.length}/{MAX_STUDIO_LAYERS})</Button>
           </>)}
 
           {panel === "onion" && (<>
