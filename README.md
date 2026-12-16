@@ -1,73 +1,53 @@
-# Welcome to your Lovable project
+# ToonBoxUniverse
 
-## Project info
+An all-in-one browser-based animation studio, IP protection vault, and creator ecosystem built to empower African storytellers and animators.
 
-**URL**: https://lovable.dev/projects/edbd6e9d-6020-4d5a-aeff-5a2baa862885
+**Live Demo:** [https://toonverse-africa-studio.vercel.app](https://toonverse-africa-studio.vercel.app)  
+**Repository:** [https://github.com/johndayo/toonverse-africa-studio](https://github.com/johndayo/toonverse-africa-studio)
 
-## How can I edit this code?
+## Team Members
 
-There are several ways of editing your application.
+* **Value Nnoye**
+* **Jeremiah Stephen**
 
-**Use Lovable**
+## Overview
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/edbd6e9d-6020-4d5a-aeff-5a2baa862885) and start prompting.
+Many emerging African animators face high barriers to entry: expensive desktop software, heavy hardware requirements, lack of accessible intellectual property (IP) protection, and limited avenues to monetize their work.
 
-Changes made via Lovable will be committed automatically to this repo.
+**ToonBoxUniverse** solves this by combining lightweight, browser-based creation tools with timestamped IP registration, structured learning, and a creator marketplace—accessible directly from standard laptops and mobile devices.
 
-**Use your preferred IDE**
+## Core Features
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+### Phase 1: ToonBox Studio (Current MVP)
+* **Drawing Canvas:** Multi-brush drawing interface with color controls, eraser, fill tools, and undo/redo history.
+* **Layer System:** 3–5 layer support for organizing backgrounds, characters, and effects cleanly.
+* **Frame-by-Frame Timeline:** Intuitive frame management with playback controls and adjustable frame rates.
+* **Starter Asset Library:** Built-in shapes, props, and backgrounds to speed up animation workflows.
+* **Video Export:** Client-side video export with automatic watermarking.
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+### Upcoming Roadmap
+* **User Accounts & IP Vault:** Creator profiles, cloud gallery, and cryptographic timestamping with downloadable Digital Certificates of Creation.
+* **Enhanced Studio Tools:** Onion skinning, audio track syncing, multi-resolution exports (including 9:16 vertical video), and mobile touch gestures.
+* **Learning Hub & Community:** Structured animation tutorials, public creator portfolios, and direct messaging.
+* **Creator Marketplace:** Buy and sell digital assets (rigs, backgrounds, sound packs) and book freelance animation services.
 
-Follow these steps:
+## AI Tools Disclosure
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+In compliance with the competition guidelines, the following AI tools were used during the development of this project:
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+* **Lovable:** Used for initial full-stack project scaffolding, UI/UX layout generation, component styling, and rapid iterative prototyping.
+* **GitHub Copilot:** Used inside the code editor for inline code suggestions, debugging, refactoring canvas/timeline logic, and speeding up boilerplate implementation.
+* **Gemini:** Used for structuring the phased implementation roadmap and drafting project documentation (PRD and README).
 
-# Step 3: Install the necessary dependencies.
-npm i
+## Tech Stack & Workflow
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
-```
+* **Frontend & Styling:** React, TypeScript, Vite, Tailwind CSS *(generated and maintained via Lovable)*
+* **Version Control & Sync:** GitHub (two-way sync with Lovable)
+* **Deployment:** Vercel
 
-**Edit a file directly in GitHub**
+## Getting Started (Local Setup)
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
-
-**Use GitHub Codespaces**
-
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/edbd6e9d-6020-4d5a-aeff-5a2baa862885) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
+1. **Clone the repository:**
+   ```bash
+   git clone [https://github.com/johndayo/toonverse-africa-studio.git](https://github.com/johndayo/toonverse-africa-studio.git)
+   cd toonverse-africa-studio
